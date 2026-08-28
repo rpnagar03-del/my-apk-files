@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tic Tac Toe - GameHub Edition</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+* { box-sizing: border-box; font-family: 'Fredoka', sans-serif; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #1e3a8a, #4c1d95, #be185d); background-size: 400% 400%; animation: gradientBG 15s ease infinite; color: #fff; overflow-x: hidden; display: flex; justify-content: center; align-items: center; }
+@keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+.app { width: min(430px, 100%); min-height: 100vh; position: relative; padding: 20px; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+/* Modals & Cards */
+.card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 30px; padding: 25px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3); animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+h1 { font-size: 38px; margin: 0 0 10px; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+p { color: #e2e8f0; margin-bottom: 20px; }
+
+/* Buttons */
+.btn { width: 100%; padding: 16px; border-radius: 20px; border: none; font-size: 18px; font-weight: 700; color: white; cursor: pointer; margin-bottom: 15px; transition: 0.2s; box-shadow: 0 6px 0 rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn:active { transform: translateY(6px); box-shadow: 0 0 0 rgba(0,0,0,0.2); }
+.btn-yellow { background: linear-gradient(to bottom, #fbbf24, #d97706); color: #451a03; box-shadow: 0 6px 0 #92400e; }
+.btn-blue { background: linear-gradient(to bottom, #3b82f6, #2563eb); box-shadow: 0 6px 0 #1e3a8a; }
+.btn-green { background: linear-gradient(to bottom, #10b981, #059669); box-shadow: 0 6px 0 #064e3b; }
+.btn-red { background: linear-gradient(to bottom, #ef4444, #dc2626); box-shadow: 0 6px 0 #7f1d1d; }
+
+/* Game Board */
+.game-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+.player-badge { display: flex; flex-direction: column; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; }
+.player-badge img { width: 45px; height: 45px; border-radius: 50%; border: 3px solid #fff; background: #3b82f6; }
+.turn-indicator { font-size: 24px; font-weight: 800; color: #fbbf24; animation: pulse 1s infinite alternate; }
+
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: rgba(255,255,255,0.1); padding: 15px; border-radius: 25px; border: 2px solid rgba(255,255,255,0.2); box-shadow: inset 0 0 20px rgba(0,0,0,0.2); margin-bottom: 20px; }
+.cell { background: rgba(0,0,0,0.3); aspect-ratio: 1; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 55px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+.cell:active { transform: scale(0.95); box-shadow: 0 0 0 rgba(0,0,0,0); }
+.cell.x { color: #fbbf24; text-shadow: 0 0 15px rgba(251, 191, 36, 0.5); }
+.cell.o { color: #38bdf8; text-shadow: 0 0 15px rgba(56, 189, 248, 0.5); }
+.cell.win { animation: winPulse 0.5s infinite alternate; background: rgba(16, 185, 129, 0.4); }
+
+/* Friend List */
+.friend-list { max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+.friend-item { display: flex; align-items: center; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 15px; gap: 12px; border: 1px solid rgba(255,255,255,0.05); }
+.friend-item img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #fff; }
+.friend-item span { flex: 1; font-weight: 600; text-align: left; }
+.invite-btn { padding: 8px 15px; border-radius: 12px; font-weight: bold; background: #10b981; color: white; border: none; cursor: pointer; }
+.invite-btn:active { transform: scale(0.9); }
+
+/* Mic & Utilities */
+.floating-mic { position: absolute; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: #ef4444; color: white; display: flex; justify-content: center; align-items: center; font-size: 24px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); border: 3px solid rgba(255,255,255,0.2); cursor: pointer; transition: 0.3s; z-index: 10; }
+.floating-mic.active { background: #10b981; animation: micPulse 1.5s infinite; }
+
+input.auth-input { width: 100%; padding: 15px; border-radius: 15px; border: 2px solid #3b82f6; background: rgba(0,0,0,0.3); color: white; font-size: 16px; margin-bottom: 15px; outline: none; text-align: center; }
+
+@keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes winPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); } 70% { box-shadow: 0 0 0 15px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+    
+    <!-- LOGIN MODAL -->
+    <div id="uidModal" class="modal hidden">
+        <div class="card" style="width:100%;">
+            <div style="font-size:50px;">🔐</div>
+            <h2>Secure Login</h2>
+            <p>Enter your GameHub Secret Key.</p>
+            <input id="uidInput" class="auth-input" placeholder="KEY-XXXXXX" />
+            <div id="uidError" style="color:#ef4444; margin-bottom:10px; font-weight:bold;"></div>
+            <button class="btn btn-green" onclick="connectGameHub()">Connect to GameHub</button>
+        </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="screenMenu" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div class="card">
+            <div style="font-size:60px;">❌⭕</div>
+            <h1>Tic Tac Toe</h1>
+            <p>Welcome, <b id="playerNameDisplay">Gamer</b>!</p>
+            <button class="btn btn-blue" onclick="showScreen('screenFriendList'); loadFriends();"><i class="fa-solid fa-user-group"></i> Play with Friend</button>
+            <button class="btn btn-yellow" onclick="showScreen('screenDifficulty')"><i class="fa-solid fa-robot"></i> Play with Robot</button>
+            <button class="btn btn-green" onclick="showScreen('screenSpectate'); loadLiveMatches();"><i class="fa-solid fa-eye"></i> Watch Live Match</button>
+        </div>
+    </div>
+
+    <!-- ROBOT DIFFICULTY -->
+    <div id="screenDifficulty" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div class="card">
+            <h2>Select Difficulty</h2>
+            <p>Choose your opponent's power level!</p>
+            <button class="btn btn-green" onclick="startRobotGame('easy')">👶 Easy (Kids)</button>
+            <button class="btn btn-yellow" onclick="startRobotGame('medium')">🤓 Medium</button>
+            <button class="btn btn-red" onclick="startRobotGame('hard')">🤖 Hard (Pro)</button>
+            <button class="btn" style="background:rgba(255,255,255,0.1); margin-top:10px;" onclick="showScreen('screenMenu')">Back</button>
+        </div>
+    </div>
+
+    <!-- FRIEND LIST -->
+    <div id="screenFriendList" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div class="card" style="display:flex; flex-direction:column; max-height:80vh;">
+            <h2>Your Friends</h2>
+            <div class="friend-list" id="friendsListContainer">
+                <p><i class="fa-solid fa-spinner fa-spin"></i> Loading friends...</p>
+            </div>
+            <button class="btn" style="background:rgba(255,255,255,0.1); margin-top:10px;" onclick="showScreen('screenMenu')">Back</button>
+        </div>
+    </div>
+    
+    <!-- MATCHMAKING WAIT -->
+    <div id="screenWait" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div class="card">
+            <div style="font-size:50px;" class="fa-solid fa-satellite-dish fa-beat"></div>
+            <h2>Waiting for Friend...</h2>
+            <p>Invite sent globally via GameHub.</p>
+            <button class="btn btn-red" onclick="cancelMatch()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- GAME BOARD -->
+    <div id="screenGame" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center; padding:10px;">
+        <div class="game-info">
+            <div class="player-badge">
+                <img id="p1Avatar" src="https://via.placeholder.com/100">
+                <span id="p1Name">Player X</span>
+            </div>
+            <div class="turn-indicator" id="turnDisplay">❌ Turn</div>
+            <div class="player-badge">
+                <img id="p2Avatar" src="https://via.placeholder.com/100">
+                <span id="p2Name">Player O</span>
+            </div>
+        </div>
+
+        <div class="board" id="gameBoard">
+            <div class="cell" onclick="cellClick(0)"></div><div class="cell" onclick="cellClick(1)"></div><div class="cell" onclick="cellClick(2)"></div>
+            <div class="cell" onclick="cellClick(3)"></div><div class="cell" onclick="cellClick(4)"></div><div class="cell" onclick="cellClick(5)"></div>
+            <div class="cell" onclick="cellClick(6)"></div><div class="cell" onclick="cellClick(7)"></div><div class="cell" onclick="cellClick(8)"></div>
+        </div>
+
+        <button class="btn btn-yellow hidden" id="rematchBtn" onclick="requestRematch()">Play Again</button>
+        <button class="btn btn-red" onclick="leaveGame()">Quit Match</button>
+        
+        <button class="floating-mic hidden" id="micBtn" onclick="toggleMic()"><i class="fa-solid fa-microphone-slash"></i></button>
+    </div>
+
+    <!-- SPECTATE LIST -->
+    <div id="screenSpectate" class="screen hidden" style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+        <div class="card">
+            <h2>Live Matches</h2>
+            <div class="friend-list" id="liveMatchesContainer"></div>
+            <button class="btn" style="background:rgba(255,255,255,0.1);" onclick="showScreen('screenMenu')">Back</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- Audio elements for WebRTC -->
+<audio id="remoteAudio" autoplay></audio>
+
+<!-- PeerJS for Voice Chat -->
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, onSnapshot, serverTimestamp, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const fbConfig = {
+    apiKey: "AIzaSyAwOig_HA2paN15Oek5Mp4qOmCloFgkBGU",
+    authDomain: "game-consoles-ce658.firebaseapp.com",
+    projectId: "game-consoles-ce658"
+};
+const app = initializeApp(fbConfig);
+const db = getFirestore(app);
+
+// Variables
+let userData = null;
+let currentMode = ''; // 'robot', 'multiplayer', 'spectate'
+let robotDifficulty = '';
+let board = ['', '', '', '', '', '', '', '', ''];
+let mySymbol = 'X';
+let currentTurn = 'X';
+let gameActive = false;
+let currentMatchId = null;
+let matchUnsubscribe = null;
+let peer = null;
+let localStream = null;
+let currentCall = null;
+
+// Audio setup
+const sfx = {
+    click: new Audio('data:audio/mp3;base64,...'), // Replace with actual sound if needed, simplified for code size
+    win: new Audio('data:audio/mp3;base64,...')
+};
+function playSound(type) {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if(type === 'click') { osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime+0.1); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime+0.1); osc.start(); osc.stop(audioCtx.currentTime+0.1); }
+    if(type === 'win') { osc.frequency.setValueAtTime(500, audioCtx.currentTime); osc.frequency.setValueAtTime(800, audioCtx.currentTime+0.2); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime+0.5); osc.start(); osc.stop(audioCtx.currentTime+0.5); }
+}
+
+window.showScreen = function(id) {
+    playSound('click');
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.getElementById(id).style.display = "flex";
+}
+
+// 1. LOGIN SYSTEM
+window.connectGameHub = async function() {
+    playSound('click');
+    const val = document.getElementById('uidInput').value.trim().toUpperCase();
+    if(!val) return;
+    try {
+        const q = query(collection(db, "users"), where("privateUid", "==", val));
+        const snap = await getDocs(q);
+        if(!snap.empty) {
+            userData = { ...snap.docs[0].data(), docId: snap.docs[0].id };
+            localStorage.setItem('ticTacUid', val);
+            initApp();
+        } else {
+            document.getElementById('uidError').innerText = "Invalid Key!";
+        }
+    } catch(e) { console.error(e); }
+}
+
+async function checkLogin() {
+    const savedKey = localStorage.getItem('ticTacUid') || localStorage.getItem('ghUid'); // Auto login if GameHub key exists
+    if(savedKey) {
+        // Find by privateUid or public uid
+        const q1 = query(collection(db, "users"), where("privateUid", "==", savedKey));
+        let snap = await getDocs(q1);
+        if(snap.empty) {
+            const q2 = query(collection(db, "users"), where("uid", "==", savedKey));
+            snap = await getDocs(q2);
+        }
+        if(!snap.empty) {
+            userData = { ...snap.docs[0].data(), docId: snap.docs[0].id };
+            initApp();
+            return;
+        }
+    }
+    document.getElementById('uidModal').classList.remove('hidden');
+}
+
+async function initApp() {
+    document.getElementById('uidModal').classList.add('hidden');
+    document.getElementById('playerNameDisplay').innerText = userData.name || "Gamer";
+    
+    // Setup PeerJS for Voice Chat
+    peer = new Peer('TTT-' + userData.uid);
+    peer.on('call', (call) => {
+        // Check if device allows Microphone
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({audio: true}).then((stream) => {
+                localStream = stream;
+                document.getElementById('micBtn').classList.remove('hidden');
+                call.answer(stream);
+                call.on('stream', (remoteStream) => { document.getElementById('remoteAudio').srcObject = remoteStream; });
+                currentCall = call;
+            }).catch(err => {
+                console.log('Mic denied', err);
+                alert("GameHub: Microphone access denied by your device!");
+            });
+        } else {
+            alert("GameHub: Voice Chat requires App Mic Permissions or an HTTPS connection.");
+        }
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const matchId = urlParams.get('matchId');
+    if(matchId) { joinMatchAsGuest(matchId); }
+    else { showScreen('screenMenu'); }
+}
+
+// 2. PLAY WITH ROBOT
+window.startRobotGame = function(difficulty) {
+    currentMode = 'robot'; robotDifficulty = difficulty;
+    mySymbol = 'X'; currentTurn = 'X'; board = ['', '', '', '', '', '', '', '', '']; gameActive = true;
+    document.getElementById('p1Name').innerText = userData.name;
+    document.getElementById('p1Avatar').src = userData.customLogo || userData.photoURL || `https://ui-avatars.com/api/?name=${userData.name}`;
+    document.getElementById('p2Name').innerText = "Robot (" + difficulty + ")";
+    document.getElementById('p2Avatar').src = "https://api.dicebear.com/7.x/bottts/svg?seed=" + difficulty;
+    document.getElementById('micBtn').classList.add('hidden');
+    document.getElementById('rematchBtn').classList.add('hidden');
+    updateBoardUI(); showScreen('screenGame');
+}
+
+// 3. PLAY WITH FRIEND
+window.loadFriends = async function() {
+    const container = document.getElementById('friendsListContainer');
+    if(!userData.friends || userData.friends.length === 0) {
+        container.innerHTML = "<p>No friends added. Add them in GameHub!</p>"; return;
+    }
+    container.innerHTML = "";
+    for(let fUid of userData.friends) {
+        const q = query(collection(db, "users"), where("uid", "==", fUid));
+        const snap = await getDocs(q);
+        if(!snap.empty) {
+            const fData = snap.docs[0].data();
+            const avatar = fData.customLogo || fData.photoURL || `https://ui-avatars.com/api/?name=${fData.name}`;
+            container.innerHTML += `
+                <div class="friend-item">
+                    <img src="${avatar}">
+                    <span>${fData.name}</span>
+                    <button class="invite-btn" onclick="inviteFriend('${fData.uid}', '${fData.name}', '${avatar}')">Invite</button>
+                </div>
+            `;
+        }
+    }
+}
+
+window.inviteFriend = async function(friendUid, friendName, friendAvatar) {
+    playSound('click'); showScreen('screenWait');
+    currentMode = 'multiplayer'; mySymbol = 'X';
+    
+    // Create match doc
+    const matchRef = await addDoc(collection(db, "tictactoe_matches"), {
+        playerX: userData.uid, playerO: friendUid,
+        nameX: userData.name, nameO: friendName,
+        avatarX: userData.customLogo || userData.photoURL || `https://ui-avatars.com/api/?name=${userData.name}`,
+        avatarO: friendAvatar,
+        board: ['', '', '', '', '', '', '', '', ''],
+        turn: 'X', status: 'waiting', winner: null,
+        timestamp: serverTimestamp()
+    });
+    currentMatchId = matchRef.id;
+
+    // Send global invite to GameHub
+    await addDoc(collection(db, "game_invites"), {
+        fromUid: userData.uid, fromName: userData.name, fromAvatar: userData.customLogo || "",
+        toUid: friendUid, gameName: "Tic Tac Toe",
+        gameUrl: window.location.href.split('?')[0], matchId: matchRef.id,
+        status: "pending", timestamp: serverTimestamp()
+    });
+
+    // Listen for friend joining
+    matchUnsubscribe = onSnapshot(doc(db, "tictactoe_matches", currentMatchId), (docSnap) => {
+        const data = docSnap.data();
+        if(data && data.status === 'playing') {
+            startGameUI(data);
+            initiateVoiceCall(friendUid);
+        }
+    });
+}
+
+window.cancelMatch = async function() {
+    if(matchUnsubscribe) matchUnsubscribe();
+    if(currentMatchId) await deleteDoc(doc(db, "tictactoe_matches", currentMatchId));
+    showScreen('screenMenu');
+}
+
+async function joinMatchAsGuest(matchId) {
+    currentMatchId = matchId; currentMode = 'multiplayer'; mySymbol = 'O';
+    const matchRef = doc(db, "tictactoe_matches", matchId);
+    await updateDoc(matchRef, { status: 'playing' });
+    
+    matchUnsubscribe = onSnapshot(matchRef, (docSnap) => {
+        if(docSnap.exists()) {
+            const data = docSnap.data();
+            board = data.board; currentTurn = data.turn;
+            if(!gameActive && data.status === 'playing') startGameUI(data);
+            else updateBoardUI();
+            checkWinState(data.winner);
+        } else {
+            alert("Match ended."); showScreen('screenMenu');
+        }
+    });
+}
+
+function startGameUI(data) {
+    gameActive = true; board = data.board; currentTurn = data.turn;
+    document.getElementById('p1Name').innerText = data.nameX;
+    document.getElementById('p1Avatar').src = data.avatarX;
+    document.getElementById('p2Name').innerText = data.nameO;
+    document.getElementById('p2Avatar').src = data.avatarO;
+    document.getElementById('rematchBtn').classList.add('hidden');
+    updateBoardUI(); showScreen('screenGame');
+}
+
+// 4. GAME LOGIC
+window.cellClick = async function(index) {
+    if(!gameActive || board[index] !== '') return;
+    if(currentMode === 'spectate') return;
+    if(currentMode === 'multiplayer' && currentTurn !== mySymbol) return;
+
+    playSound('click');
+    board[index] = mySymbol;
+    let winResult = checkWinner(board);
+
+    if(currentMode === 'multiplayer') {
+        const nextTurn = mySymbol === 'X' ? 'O' : 'X';
+        await updateDoc(doc(db, "tictactoe_matches", currentMatchId), {
+            board: board, turn: nextTurn, winner: winResult
+        });
+    } else {
+        currentTurn = 'O'; updateBoardUI();
+        if(!winResult) {
+            gameActive = false; // Block clicks
+            setTimeout(() => { robotMove(); }, 600);
+        } else { handleWinLocal(winResult); }
+    }
+}
+
+function checkWinner(b) {
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(let line of lines) { if(b[line[0]] && b[line[0]] === b[line[1]] && b[line[0]] === b[line[2]]) return { sym: b[line[0]], line }; }
+    if(!b.includes('')) return 'draw';
+    return null;
+}
+
+function checkWinState(dbWinnerObj) {
+    if(!dbWinnerObj) return;
+    gameActive = false;
+    if(dbWinnerObj === 'draw') {
+        document.getElementById('turnDisplay').innerText = "It's a Draw!";
+    } else {
+        playSound('win');
+        document.getElementById('turnDisplay').innerText = `${dbWinnerObj.sym} WINS! 🎉`;
+        dbWinnerObj.line.forEach(i => document.querySelectorAll('.cell')[i].classList.add('win'));
+    }
+    if(currentMode === 'robot' || currentMode === 'multiplayer') document.getElementById('rematchBtn').classList.remove('hidden');
+}
+
+function handleWinLocal(winResult) { checkWinState(winResult); }
+
+function updateBoardUI() {
+    const cells = document.querySelectorAll('.cell');
+    cells.forEach((cell, i) => {
+        cell.innerText = board[i] === 'X' ? '❌' : (board[i] === 'O' ? '⭕' : '');
+        cell.className = 'cell ' + (board[i] === 'X' ? 'x' : (board[i] === 'O' ? 'o' : ''));
+    });
+    if(gameActive) document.getElementById('turnDisplay').innerText = `${currentTurn} Turn`;
+}
+
+// 5. ROBOT AI
+function robotMove() {
+    let move = -1;
+    let empty = []; board.forEach((v, i) => { if(v === '') empty.push(i); });
+    
+    if(robotDifficulty === 'easy' || (robotDifficulty === 'medium' && Math.random() > 0.6)) {
+        move = empty[Math.floor(Math.random() * empty.length)];
+    } else {
+        // Minimax Hard
+        let bestScore = -Infinity;
+        for(let i of empty) {
+            board[i] = 'O';
+            let score = minimax(board, 0, false);
+            board[i] = '';
+            if(score > bestScore) { bestScore = score; move = i; }
+        }
+    }
+    
+    board[move] = 'O'; playSound('click');
+    let winResult = checkWinner(board);
+    currentTurn = 'X'; gameActive = true;
+    updateBoardUI();
+    if(winResult) handleWinLocal(winResult);
+}
+
+function minimax(newBoard, depth, isMaximizing) {
+    let result = checkWinner(newBoard);
+    if(result && result.sym === 'O') return 10 - depth;
+    if(result && result.sym === 'X') return -10 + depth;
+    if(result === 'draw') return 0;
+
+    if(isMaximizing) {
+        let bestScore = -Infinity;
+        for(let i=0; i<9; i++) {
+            if(newBoard[i] === '') { newBoard[i] = 'O'; bestScore = Math.max(bestScore, minimax(newBoard, depth+1, false)); newBoard[i] = ''; }
+        }
+        return bestScore;
+    } else {
+        let bestScore = Infinity;
+        for(let i=0; i<9; i++) {
+            if(newBoard[i] === '') { newBoard[i] = 'X'; bestScore = Math.min(bestScore, minimax(newBoard, depth+1, true)); newBoard[i] = ''; }
+        }
+        return bestScore;
+    }
+}
+
+window.requestRematch = async function() {
+    if(currentMode === 'robot') { startRobotGame(robotDifficulty); }
+    else if(currentMode === 'multiplayer') {
+        await updateDoc(doc(db, "tictactoe_matches", currentMatchId), { board: ['', '', '', '', '', '', '', '', ''], turn: 'X', winner: null });
+    }
+}
+
+window.leaveGame = function() {
+    if(matchUnsubscribe) matchUnsubscribe();
+    if(localStream) localStream.getTracks().forEach(t => t.stop());
+    showScreen('screenMenu');
+}
+
+// 6. VOICE CHAT & SPECTATE
+function initiateVoiceCall(friendUid) {
+    // Check if device allows Microphone
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({audio: true}).then((stream) => {
+            localStream = stream;
+            document.getElementById('micBtn').classList.remove('hidden');
+            document.getElementById('micBtn').classList.add('active');
+            const call = peer.call('TTT-' + friendUid, stream);
+            call.on('stream', (remoteStream) => { document.getElementById('remoteAudio').srcObject = remoteStream; });
+            currentCall = call;
+        }).catch(err => {
+            console.log('Mic denied', err);
+            alert("GameHub: Could not turn on Mic. Please check App Permissions.");
+        });
+    } else {
+        alert("GameHub: Voice Chat disabled. Needs Mic permission & HTTPS.");
+    }
+}
+
+window.toggleMic = function() {
+    const btn = document.getElementById('micBtn');
+    if(localStream && localStream.getAudioTracks().length > 0) {
+        const track = localStream.getAudioTracks()[0];
+        track.enabled = !track.enabled;
+        if(track.enabled) { btn.innerHTML = '<i class="fa-solid fa-microphone"></i>'; btn.classList.add('active'); }
+        else { btn.innerHTML = '<i class="fa-solid fa-microphone-slash"></i>'; btn.classList.remove('active'); }
+    }
+}
+
+window.loadLiveMatches = async function() {
+    const container = document.getElementById('liveMatchesContainer'); container.innerHTML = '<p>Searching...</p>';
+    const q = query(collection(db, "tictactoe_matches"), where("status", "==", "playing"));
+    const snap = await getDocs(q);
+    if(snap.empty) { container.innerHTML = "<p>No active matches found.</p>"; return; }
+    container.innerHTML = "";
+    snap.forEach(docSnap => {
+        const d = docSnap.data();
+        container.innerHTML += `
+            <div class="friend-item" style="cursor:pointer" onclick="spectateMatch('${docSnap.id}')">
+                <img src="${d.avatarX}"> <b>VS</b> <img src="${d.avatarO}">
+                <span style="font-size:12px;">${d.nameX} vs ${d.nameO}</span>
+            </div>
+        `;
+    });
+}
+window.spectateMatch = function(matchId) {
+    currentMode = 'spectate';
+    document.getElementById('micBtn').classList.add('hidden');
+    document.getElementById('rematchBtn').classList.add('hidden');
+    matchUnsubscribe = onSnapshot(doc(db, "tictactoe_matches", matchId), (docSnap) => {
+        if(docSnap.exists()) { startGameUI(docSnap.data()); checkWinState(docSnap.data().winner); }
+    });
+}
+
+checkLogin();
+</script>
+</body>
+</html>
